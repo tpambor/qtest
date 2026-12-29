@@ -165,8 +165,11 @@ QTEST_QEMU_BINARY="./qemu-system-ppc64 -trace vhost_user_* -trace chr_socket_*" 
     ./tests/qtest/qos-test -p "${RECONNECT%/reconnect}/migrate" 2>&1 | tee "$LOGS/diag.log" || true
 
 section "stress run (six qtests in parallel, five repetitions)"
+# qos-test needs more than its 120 s limit on OpenBSD when run in parallel:
+# since upstream commit 97e4f09a1f the slow e1000e and igb multiple_transfers
+# tests are no longer skipped on pseries.
 rc=0
-$MAKE -j6 check-qtest-ppc64 MTESTARGS="--repeat 5 $PPC64_TESTS" 2>&1 | tee "$LOGS/stress.log" || rc=$?
+$MAKE -j6 check-qtest-ppc64 TIMEOUT_MULTIPLIER=3 MTESTARGS="--repeat 5 $PPC64_TESTS" 2>&1 | tee "$LOGS/stress.log" || rc=$?
 result "stress run" $rc
 
 section "reconnect loop under CPU load"
